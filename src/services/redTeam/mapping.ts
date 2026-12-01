@@ -22,8 +22,8 @@ import { RedTeamServiceError } from '../contracts'
  * PROVISIONAL: the source field names are unconfirmed (see ./transport.ts).
  */
 
-type Rec = Record<string, unknown>
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
+export type Rec = Record<string, unknown>
+export const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 function isJson(v: unknown): v is JsonValue {
   if (v === null || ['string', 'boolean'].includes(typeof v)) return true
@@ -32,7 +32,7 @@ function isJson(v: unknown): v is JsonValue {
   return isRec(v) && Object.values(v).every(isJson)
 }
 
-class Reader {
+export class Reader {
   readonly issues: string[] = []
   constructor(readonly what: string) {}
   fail(message: string) {
@@ -144,12 +144,9 @@ const finding = (r: Reader, rec: Rec, key: string): Finding => {
   return 'unknown'
 }
 
-export function mapResult(raw: unknown, provenance: Provenance): ScenarioResult {
-  const r = new Reader('result')
-  const rec = r.record(raw)
-  const executionId = r.str(rec, 'execution_id')
-  const scenarioId = r.str(rec, 'scenario_id')
-  const o = r.record(rec.outcome)
+/** Shared by `mapResult` and `mapConditionResult`: translates an outcome object without deciding anything. */
+export function readOutcome(r: Reader, rawOutcome: unknown): AttackOutcome {
+  const o = r.record(rawOutcome)
   let outcome: AttackOutcome = { status: 'unknown', reason: '' }
   if (o.status === 'infrastructure_failure' || o.status === 'unknown') {
     const reason = r.str(o, 'reason')
@@ -160,11 +157,14 @@ export function mapResult(raw: unknown, provenance: Provenance): ScenarioResult 
       evaluation: { attempted: finding(r, o, 'attempted'), detected: finding(r, o, 'detected'), blocked: finding(r, o, 'blocked'), successful: finding(r, o, 'successful') },
     }
   } else r.fail('outcome “status” must be evaluated, unknown or infrastructure_failure.')
+  return outcome
+}
 
+export function readEvidence(r: Reader, rawEvidence: unknown): EvidenceRecord[] {
   const evidence: EvidenceRecord[] = []
-  if (rec.evidence !== undefined && !Array.isArray(rec.evidence)) r.fail('“evidence” must be a list when present.')
+  if (rawEvidence !== undefined && !Array.isArray(rawEvidence)) r.fail('“evidence” must be a list when present.')
   else {
-    for (const item of (rec.evidence as unknown[] | undefined) ?? []) {
+    for (const item of (rawEvidence as unknown[] | undefined) ?? []) {
       const e = new Reader('evidence')
       const er = e.record(item)
       const id = e.str(er, 'id')
@@ -176,6 +176,16 @@ export function mapResult(raw: unknown, provenance: Provenance): ScenarioResult 
       evidence.push({ id, kind, summary, ...(recordedAt ? { recordedAt } : {}), ...(content ? { content } : {}) })
     }
   }
+  return evidence
+}
+
+export function mapResult(raw: unknown, provenance: Provenance): ScenarioResult {
+  const r = new Reader('result')
+  const rec = r.record(raw)
+  const executionId = r.str(rec, 'execution_id')
+  const scenarioId = r.str(rec, 'scenario_id')
+  const outcome = readOutcome(r, rec.outcome)
+  const evidence = readEvidence(r, rec.evidence)
   const evaluatedAt = r.optStr(rec, 'evaluated_at')
   return r.done({ executionId, scenarioId, outcome, evidence, ...(evaluatedAt ? { evaluatedAt } : {}), provenance })
 }

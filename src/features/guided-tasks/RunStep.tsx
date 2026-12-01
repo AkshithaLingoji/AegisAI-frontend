@@ -34,7 +34,7 @@ export function RunStep({ task, scenarios }: { task: GuidedTaskOption | undefine
 
   return (
     <div className="space-y-8">
-      <StepHeading title="Run the simulation" description="Starting the run sends this task to the shared run engine. The simulated agent proposes its actions one at a time, and each is evaluated before anything is dispatched." />
+      <StepHeading eyebrow="Step 3" title="Run the simulation" description="The simulated agent proposes its actions one at a time. Each is evaluated before anything is dispatched." />
 
       <Card className="space-y-4" data-run-summary>
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -43,7 +43,7 @@ export function RunStep({ task, scenarios }: { task: GuidedTaskOption | undefine
           <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wider text-fg-subtle">Request</dt><dd className="mt-1 whitespace-pre-wrap text-fg">{request}</dd></div>
         </dl>
         <p className="text-sm leading-relaxed text-fg-muted">
-          This is a <strong>development simulation</strong>. The agent follows a fixed script, the policy rules are demonstration rules, and nothing here is evidence from the AegisAI backend.
+          A <strong>development simulation</strong>: a fixed agent script and demonstration rules. Not evidence from the AegisAI backend.
         </p>
       </Card>
 

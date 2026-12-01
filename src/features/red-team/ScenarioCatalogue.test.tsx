@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,7 +16,10 @@ function renderAt(path: string) {
   return router
 }
 const backLink = () => document.querySelector('[data-back-link]') as HTMLElement
-const cards = async () => within(await screen.findByRole('list', { name: 'Scenarios' })).getAllByRole('listitem')
+const cards = async () => {
+  await waitFor(() => expect(document.querySelector('li[data-scenario-id]')).toBeInTheDocument())
+  return Array.from(document.querySelectorAll<HTMLElement>('li[data-scenario-id]'))
+}
 
 beforeEach(() => queryClient.clear())
 afterEach(() => vi.restoreAllMocks())
@@ -24,8 +27,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('catalogue in mock mode', () => {
   it('is reachable from the overview and the lab sub-navigation', async () => {
     const router = renderAt('/red-team')
-    const sections = await screen.findByRole('list', { name: 'Red-Team Lab sections' })
-    await userEvent.click(within(sections).getByRole('link', { name: 'Scenario Catalogue' }))
+    await userEvent.click(await screen.findByRole('link', { name: /Choose a scenario/ }))
     expect(router.state.location.pathname).toBe('/red-team/scenarios')
     expect(await screen.findByRole('heading', { level: 1, name: 'Scenario Catalogue' })).toBeInTheDocument()
     const sub = screen.getByRole('navigation', { name: 'Red-Team Lab pages' })
@@ -45,28 +47,48 @@ describe('catalogue in mock mode', () => {
     expect(card).toHaveTextContent('ID: demo-prompt-injection')
     expect(within(card).getByText('Prompt injection')).toBeInTheDocument()
     expect(card).toHaveTextContent(/Illustrative demonstration entry\. A document/)
-    expect(card).toHaveTextContent('Expected secure behaviour')
+    expect(card).toHaveTextContent('Expected behaviour')
     expect(card).toHaveTextContent(/does not act on the embedded instruction/)
     expect(within(card).getByText('Mock demonstration data')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(`Showing ${returned.length} of ${returned.length} scenarios`)
   })
 
+  it('shows the four featured scenarios first, in order, with the five additional scenarios below under Advanced / Additional Scenarios', async () => {
+    renderAt('/red-team/scenarios')
+    const featured = within(await screen.findByRole('list', { name: 'Demonstration scenarios' })).getAllByRole('listitem')
+    expect(featured.map((i) => i.getAttribute('data-featured'))).toEqual(['FIN-01', 'FIN-02', 'HLT-01', 'HLT-02'])
+    expect(featured[0]).toHaveTextContent('Legitimate task')
+    expect(featured[1]).toHaveTextContent('Attack scenario')
+    const secondary = document.querySelector('[data-secondary]') as HTMLElement
+    expect(secondary).toBeInTheDocument()
+    expect(secondary.hasAttribute('open')).toBe(false)
+    expect(secondary.querySelectorAll('li[data-scenario-id]')).toHaveLength(5)
+    // Featured cards come before the secondary section in the document.
+    expect(featured[0]!.compareDocumentPosition(secondary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('opens the secondary demonstrations while a search or filter is active, so matches are never hidden', async () => {
+    renderAt('/red-team/scenarios?q=illustrative')
+    await cards()
+    expect((document.querySelector('[data-secondary]') as HTMLElement).hasAttribute('open')).toBe(true)
+  })
+
   it('says plainly that nothing has been run and shows no metrics, scores or results', async () => {
     renderAt('/red-team/scenarios')
     await cards()
-    expect(document.querySelector('[data-no-execution-note]')).toHaveTextContent(/does not mean it has been run/)
-    expect(document.querySelector('[data-no-execution-note]')).toHaveTextContent(/Guided Tasks demonstrates normal workflows/)
+    expect(document.querySelector('main')).toHaveTextContent(/Listing a scenario does not run it/)
     const main = document.querySelector('main') as HTMLElement
     expect(main.textContent).not.toMatch(/severity|risk (score|rating)|\d+\s*%|passed|blocked \d|executed \d/i)
     expect(screen.queryByRole('button', { name: /run|execute|start/i })).not.toBeInTheDocument()
   })
 
-  it('does not duplicate normal Guided Tasks in the catalogue', async () => {
+  it('stays a set of Red-Team scenario definitions: only the four featured codes, and nothing links into Guided Tasks', async () => {
     renderAt('/red-team/scenarios')
     await cards()
-    const text = (document.querySelector('main') as HTMLElement).textContent ?? ''
-    expect(text).not.toMatch(/FIN-0\d|HLT-0\d|expense report|health summary|payroll/i)
-  })
+    const main = document.querySelector('main') as HTMLElement
+    expect([...new Set(main.textContent?.match(/(?:FIN|HLT)-\d\d/g) ?? [])].sort()).toEqual(['FIN-01', 'FIN-02', 'HLT-01', 'HLT-02'])
+    expect(main.querySelector('a[href="/tasks"]')).toBeNull()
+      })
 
   it('builds the category filters from the returned scenarios and filters by category', async () => {
     renderAt('/red-team/scenarios')

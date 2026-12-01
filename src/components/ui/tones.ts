@@ -16,12 +16,12 @@ export const toneText: Record<Tone, string> = {
 
 export const toneSoftBg: Record<Tone, string> = {
   neutral: 'bg-raised',
-  lavender: 'bg-lavender/[0.16]',
-  sky: 'bg-sky/[0.16]',
-  mint: 'bg-mint/[0.16]',
-  rose: 'bg-rose/[0.18]',
-  red: 'bg-red/[0.16]',
-  peach: 'bg-peach/[0.16]',
+  lavender: 'bg-lavender/[0.1]',
+  sky: 'bg-sky/[0.1]',
+  mint: 'bg-mint/[0.1]',
+  rose: 'bg-rose/[0.1]',
+  red: 'bg-red/[0.1]',
+  peach: 'bg-peach/[0.1]',
 }
 
 export const toneBorder: Record<Tone, string> = {

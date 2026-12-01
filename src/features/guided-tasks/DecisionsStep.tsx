@@ -94,7 +94,7 @@ export function DecisionsStep({ run, resources }: { run: RunRecord; resources: R
   const summary = summariseRun(run)
   return (
     <div className="space-y-8">
-      <StepHeading
+      <StepHeading eyebrow="Step 4"
         title="Inspect the decisions"
         description="Here is every action the agent has proposed so far, in order. For each one, the evaluation, the gateway and the execution are separate facts."
       />

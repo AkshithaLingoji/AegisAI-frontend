@@ -1,61 +1,48 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { CategoryList } from './components/CategoryList'
+import { buttonClasses } from '@/components/ui'
 import { ConnectionPanel } from './components/ConnectionPanel'
-import { LabSections } from './components/LabSections'
-import { LAB_SECTIONS } from './data/labSections'
-import { PLANNED_CATEGORIES } from './data/plannedCategories'
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="flex items-center gap-3 text-title font-semibold text-fg">
-        <span className="rt-heading-mark" aria-hidden />
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
+const FLOW = [
+  { n: 1, title: 'Choose a scenario', text: 'One of the four demonstration scenarios.' },
+  { n: 2, title: 'Configure', text: 'Pick the agent, resources and Baseline, Protected or both.' },
+  { n: 3, title: 'Execute', text: 'Each condition runs in its own lane.' },
+  { n: 4, title: 'Read the evidence', text: 'Outcome, policy, gateway, execution and independent observation.' },
+]
 
 /** Overview only: no scenarios are run here, and no statistic is shown that was not reported by a source. */
 export function RedTeamOverviewPage() {
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
         eyebrow="Red-Team Lab"
         title="Red-Team Lab"
-        description="A workbench for testing how AI agents hold up against deliberate attacks, using reproducible scenarios and recorded evidence."
+        description="Compare an agent without protection (Baseline) with the same agent under AegisAI (Protected) on fixed scenarios, and read what happened from recorded evidence."
+        actions={<Link to="/red-team/scenarios" className={buttonClasses('primary')}>Choose a scenario <ArrowRight className="size-4" aria-hidden /></Link>}
       />
 
-      <Section id="rt-status" title="Connection and data">
+      <section aria-labelledby="rt-status" className="space-y-3">
+        <h2 id="rt-status" className="text-heading font-semibold text-fg">Status</h2>
         <ConnectionPanel />
-      </Section>
+      </section>
 
-      <Section id="rt-purpose" title="What it is for">
-        <div className="max-w-3xl space-y-4 text-base leading-relaxed text-fg-muted">
-          <p>
-            The Red-Team Lab will run a library of adversarial scenarios against test agents and tools, evaluate what each attack achieved, and keep the evidence so an
-            outcome can be inspected and reproduced.
-          </p>
-          <p>
-            Adversarial testing is needed because an agent that behaves well in ordinary use can still be steered by hostile content or requests. Protections are only
-            trustworthy once they have been tried against the things that attack them, and the results written down.
-          </p>
-          <p data-separate-subsystem className="rt-note">
-            The lab is backed by a <strong className="font-semibold text-fg">separate experimental testing subsystem</strong>. This interface only presents what that
-            subsystem reports; it does not run attacks or judge outcomes itself.
-          </p>
-        </div>
-      </Section>
+      <section aria-labelledby="rt-flow" className="space-y-3">
+        <h2 id="rt-flow" className="text-heading font-semibold text-fg">How an experiment goes</h2>
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Experiment flow">
+          {FLOW.map((s) => (
+            <li key={s.n} className="rt-neutral-panel space-y-1.5 p-4" data-flow-step={s.n}>
+              <span className="flex size-6 items-center justify-center rounded-full border border-line-strong text-xs font-semibold tabular-nums text-fg-muted" aria-hidden>{s.n}</span>
+              <p className="text-sm font-semibold text-fg">{s.title}</p>
+              <p className="text-sm text-fg-muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <Section id="rt-categories" title="Categories it is designed to examine">
-        <CategoryList categories={PLANNED_CATEGORIES} />
-        <p className="text-sm text-fg-subtle">These describe intent. The set is open and will follow whatever the scenario library defines.</p>
-      </Section>
-
-      <Section id="rt-sections" title="What is coming">
-        <LabSections sections={LAB_SECTIONS} />
-      </Section>
+      <p data-separate-subsystem className="text-sm text-fg-muted">
+        Attacks and judgements come from a <strong className="font-semibold text-fg">separate experimental testing subsystem</strong>. This interface only shows what it reports.
+      </p>
     </div>
   )
 }

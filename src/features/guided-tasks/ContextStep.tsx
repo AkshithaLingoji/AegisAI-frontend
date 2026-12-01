@@ -49,7 +49,7 @@ export function ContextStep({ task, scenarios, resources, agents, principals }: 
 
   return (
     <div className="space-y-8">
-      <StepHeading
+      <StepHeading eyebrow="Step 2"
         title={isCustom ? 'Describe your task' : 'Review the task and its context'}
         description={isCustom ? 'Tell the simulation what to record and which scripted behaviour to follow. Review it before you start.' : 'This is exactly what the simulated agent will be given. Nothing runs until you start the simulation.'}
       />

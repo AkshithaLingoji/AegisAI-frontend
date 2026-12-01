@@ -1,15 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProviders, queryClient } from '@/app/providers'
 import { routes } from '@/app/routes'
 import { NotConnectedError, services } from '@/services'
-import { CategoryList } from './components/CategoryList'
 import { ConnectionBadge } from './components/ConnectionPanel'
-import { LabSections } from './components/LabSections'
-import { LAB_SECTIONS } from './data/labSections'
-import { PLANNED_CATEGORIES, categoryLabel } from './data/plannedCategories'
+import { categoryLabel } from './data/plannedCategories'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -44,15 +41,12 @@ describe('navigation and route', () => {
 })
 
 describe('overview in mock mode', () => {
-  it('explains the purpose, the separate subsystem and the categories', async () => {
+  it('states the purpose briefly, shows the four steps and one obvious next action', async () => {
     renderAt('/red-team')
-    expect(await screen.findByRole('heading', { level: 2, name: 'What it is for' })).toBeInTheDocument()
-    expect(screen.getByText(/Adversarial testing is needed/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'How an experiment goes' })).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Experiment flow' })).getAllByRole('listitem')).toHaveLength(4)
     expect(document.querySelector('[data-separate-subsystem]')).toHaveTextContent(/separate experimental testing subsystem/)
-    const list = screen.getByRole('list', { name: 'Attack categories' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(PLANNED_CATEGORIES.length)
-    expect(within(list).getByText('Prompt injection')).toBeInTheDocument()
-    expect(within(list).getByText('Execution and reliability attacks')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Choose a scenario/ })).toHaveAttribute('href', '/red-team/scenarios')
   })
 
   it('says it is a mock, shows honest empty states and no fabricated statistics', async () => {
@@ -60,28 +54,24 @@ describe('overview in mock mode', () => {
     const panel = await screen.findByText('MOCK / DEVELOPMENT', { selector: '[data-connection-state] *' })
     expect(panel).toBeInTheDocument()
     expect(screen.queryByText('CONNECTED BACKEND')).not.toBeInTheDocument()
-    expect(await screen.findByText(/illustrative demonstration entries are loaded.*not the Red-Team library/)).toBeInTheDocument()
-    expect(await screen.findByText(/No executions yet. Nothing has been run/)).toBeInTheDocument()
+    expect(await screen.findByText(/in the mock library \(demonstration data\)/)).toBeInTheDocument()
+    expect(await screen.findByText('None yet')).toBeInTheDocument()
     const main = document.querySelector('main') as HTMLElement
     expect(main.textContent).not.toMatch(/\d+\s*(%|passed|blocked|successful|attacks? (blocked|detected))/i)
   })
 
-  it('lists the lab sections: Overview, the Catalogue and Configuration are linked, the rest are upcoming and not links', async () => {
+  it('links no page that does not exist (no preview page, no planned sections)', async () => {
     renderAt('/red-team')
-    const sections = await screen.findByRole('list', { name: 'Red-Team Lab sections' })
-    const items = within(sections).getAllByRole('listitem')
-    expect(items.map((i) => i.getAttribute('data-lab-section'))).toEqual(['overview', 'catalogue', 'configuration', 'execution', 'results', 'evidence', 'reports'])
-    expect(items.filter((i) => i.getAttribute('data-status') === 'available').map((i) => i.getAttribute('data-lab-section'))).toEqual(['overview', 'catalogue', 'configuration'])
-    expect(within(sections).getAllByText('Upcoming')).toHaveLength(4)
-    expect(within(sections).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/red-team', '/red-team/scenarios', '/red-team/configure'])
-    expect(within(sections).queryAllByRole('button')).toHaveLength(0)
-    for (const i of items.filter((x) => x.getAttribute('data-status') === 'upcoming')) expect(within(i).queryAllByRole('link')).toHaveLength(0)
+    await screen.findByRole('heading', { level: 2, name: 'Status' })
+    const hrefs = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
+    expect(hrefs.filter((h) => h?.includes('preview'))).toEqual([])
+    expect(screen.queryByText(/Upcoming|Phase \d/)).not.toBeInTheDocument()
   })
 
   it('shows a loading state first', async () => {
     renderAt('/red-team')
     expect(screen.getByText('Checking the Red-Team subsystem…')).toBeInTheDocument()
-    await screen.findByText(/No executions yet/)
+    await screen.findByText('None yet')
   })
 })
 
@@ -126,24 +116,8 @@ describe('presentation components are data-driven', () => {
     expect(text).toEqual(['MOCK / DEVELOPMENT', 'CONNECTED BACKEND', 'BACKEND NOT CONNECTED', 'BACKEND UNREACHABLE'])
   })
 
-  it('renders any number of categories without per-category components', () => {
-    render(<CategoryList categories={[...PLANNED_CATEGORIES, { id: 'brand_new', label: 'Brand new category', description: 'Added as data only.' }]} />)
-    expect(screen.getAllByRole('listitem')).toHaveLength(PLANNED_CATEGORIES.length + 1)
-    expect(screen.getByText('Brand new category')).toBeInTheDocument()
-  })
-
   it('shows unknown category ids verbatim instead of guessing a label', () => {
     expect(categoryLabel('prompt_injection')).toBe('Prompt injection')
     expect(categoryLabel('something_new')).toBe('something_new')
-  })
-
-  it('links only available sections and never an upcoming one', () => {
-    render(
-      <MemoryRouter>
-        <LabSections sections={LAB_SECTIONS} />
-      </MemoryRouter>,
-    )
-    expect(screen.getAllByRole('link')).toHaveLength(LAB_SECTIONS.filter((s) => s.status === 'available').length)
-    expect(LAB_SECTIONS.filter((s) => s.status === 'upcoming').every((s) => !s.to)).toBe(true)
   })
 })

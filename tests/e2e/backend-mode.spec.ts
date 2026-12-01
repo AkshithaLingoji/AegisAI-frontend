@@ -54,6 +54,17 @@ test.describe('Guided Tasks with backend selected', () => {
 })
 
 test.describe('Red-Team Lab with backend selected', () => {
+  test('cannot start an experiment and never falls back to a mock rehearsal', async ({ page }) => {
+    await page.goto('/red-team/review?scenario=demo-tool-misuse&agent=agent-finance&resource=fin-expenses-q3&mode=protected')
+    await expect(page.locator('[data-catalogue-state="backend-unavailable"]').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /start/i })).toHaveCount(0)
+    await expect(page.locator('[data-mock-rehearsal]')).toHaveCount(0)
+    await page.goto('/red-team/executions/rehearsal-1')
+    await expect(page.locator('[data-catalogue-state="backend-unavailable"]')).toContainText('the backend is not connected')
+    await expect(page.locator('[data-mock-rehearsal]')).toHaveCount(0)
+    await expect(page.getByText(/Rehearsal step/)).toHaveCount(0)
+  })
+
   test('says the backend is not connected and shows no demonstration data', async ({ page }) => {
     await page.goto('/red-team')
     await expect(page.locator('[data-connection-state="not_connected"]').getByText('BACKEND NOT CONNECTED')).toBeVisible()
@@ -89,5 +100,16 @@ test.describe('Red-Team Lab with backend selected', () => {
       const a11y = await new AxeBuilder({ page }).analyze()
       expect(a11y.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)).toEqual([])
     }
+  })
+})
+
+test.describe('Red-Team interpretation with backend selected', () => {
+  test('offers no start or mock rehearsal, and the removed preview route is a plain not-found page', async ({ page }) => {
+    await page.goto('/red-team/preview')
+    await expect(page.getByText(/this page doesn't exist/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /start|rehearsal/i })).toHaveCount(0)
+    await expect(page.locator('[data-mock-rehearsal]')).toHaveCount(0)
+    await page.goto('/red-team/scenarios')
+    await expect(page.locator('[data-featured]')).toHaveCount(0)
   })
 })

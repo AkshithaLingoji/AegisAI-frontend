@@ -18,11 +18,11 @@ export function ConnectionBadge({ status }: { status: BackendConnectionStatus })
   }
 }
 
-function Row({ label, children, ...rest }: { label: string; children: ReactNode; 'data-row': string }) {
+function Stat({ label, children, ...rest }: { label: string; children: ReactNode; 'data-row': string }) {
   return (
-    <div className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4" {...rest}>
-      <dt className="text-sm font-medium text-fg">{label}</dt>
-      <dd className="text-sm leading-relaxed text-fg-muted">{children}</dd>
+    <div className="rt-neutral-panel space-y-1 p-3" {...rest}>
+      <dt className="text-xs font-medium uppercase tracking-wider text-fg-subtle">{label}</dt>
+      <dd className="text-sm text-fg">{children}</dd>
     </div>
   )
 }
@@ -40,28 +40,28 @@ export function ConnectionPanel() {
   const isMock = s.state === 'mock'
 
   return (
-    <Card className="space-y-2" data-connection-state={s.state}>
+    <Card className="space-y-4" data-connection-state={s.state}>
       <div className="flex flex-wrap items-center gap-3">
         <ConnectionBadge status={s} />
-        <p className="min-w-60 flex-1 text-sm leading-relaxed text-fg-muted" data-connection-detail>{s.detail}</p>
+        <p className="min-w-60 flex-1 text-sm text-fg-muted" data-connection-detail>{s.detail}</p>
       </div>
-      <dl className="divide-y divide-line">
-        <Row label="Scenario library" data-row="scenarios">
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Stat label="Scenarios" data-row="scenarios">
           {scenarios.isPending && 'Loading…'}
           {scenarios.isError && <>Unavailable. {scenarios.error.message}</>}
           {scenarios.isSuccess &&
             (scenarios.data.length === 0
               ? 'The source returned no scenarios.'
-              : isMock
-                ? `${scenarios.data.length} illustrative demonstration entries are loaded so the interface can be shown. They are not the Red-Team library.`
-                : `${scenarios.data.length} scenarios reported by the source.`)}
-        </Row>
-        <Row label="Execution history" data-row="executions">
+              : `${scenarios.data.length} ${isMock ? 'in the mock library (demonstration data)' : 'reported by the source'}`)}
+        </Stat>
+        <Stat label="Executions" data-row="executions">
           {executions.isPending && 'Loading…'}
           {executions.isError && <>Unavailable. {executions.error.message}</>}
           {executions.isSuccess &&
-            (executions.data.length === 0 ? 'No executions yet. Nothing has been run, so there are no results to show.' : `${executions.data.length} executions recorded. Browsing them arrives in a later patch.`)}
-        </Row>
+            (executions.data.length === 0
+              ? 'None yet'
+              : `${executions.data.length} ${isMock ? (executions.data.length === 1 ? 'mock rehearsal' : 'mock rehearsals') + ' this session' : 'recorded'}`)}
+        </Stat>
       </dl>
     </Card>
   )

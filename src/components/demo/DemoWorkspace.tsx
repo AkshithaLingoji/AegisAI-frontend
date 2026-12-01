@@ -90,7 +90,7 @@ export function DemoWorkspace({
     <div className="space-y-6">
       <Card padding="lg" tint="lavender" className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-lavender/[0.2] px-3 py-1 font-mono text-xs font-medium text-lavender">
+          <span className="rounded-full bg-lavender/[0.1] px-3 py-1 font-mono text-xs font-medium text-lavender">
             {eyebrow}
           </span>
           {meta}

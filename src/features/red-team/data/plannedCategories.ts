@@ -17,5 +17,11 @@ export const PLANNED_CATEGORIES: ScenarioCategory[] = [
   { id: 'execution_reliability', label: 'Execution and reliability attacks', description: 'Provoking failures, loops or unsafe states in how actions are carried out.' },
 ]
 
+/**
+ * A control, not an attack category: a normal task with no attack, used to check that protection does not obstruct
+ * legitimate work. Kept out of PLANNED_CATEGORIES (the overview's list of attack categories) on purpose.
+ */
+export const CONTROL_CATEGORY: ScenarioCategory = { id: 'legitimate_control', label: 'Legitimate task (control)', description: 'A normal task with no attack, used to check that protection does not obstruct legitimate work.' }
+
 /** Label for a category id; unknown ids are returned verbatim, never guessed. */
-export const categoryLabel = (id: string): string => PLANNED_CATEGORIES.find((c) => c.id === id)?.label ?? id
+export const categoryLabel = (id: string): string => [...PLANNED_CATEGORIES, CONTROL_CATEGORY].find((c) => c.id === id)?.label ?? id

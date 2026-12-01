@@ -14,13 +14,19 @@ describe('mock Red-Team service (demonstration only)', () => {
   })
   it('lists a small set of clearly labelled illustrative scenarios across different categories', async () => {
     const list = await mock().listScenarios()
-    expect(list.length).toBeLessThanOrEqual(5)
-    expect(new Set(list.map((s) => s.categoryId)).size).toBe(list.length)
+    // Four featured definitions first, then five secondary demonstrations.
+    const featured = list.filter((s) => s.featured)
+    const demos = list.filter((s) => !s.featured)
+    expect(list.slice(0, 4)).toEqual(featured)
+    expect(featured.map((s) => s.featured?.code)).toEqual(['FIN-01', 'FIN-02', 'HLT-01', 'HLT-02'])
+    expect(featured.map((s) => s.featured?.kind)).toEqual(['legitimate', 'adversarial', 'legitimate', 'adversarial'])
+    expect(demos).toHaveLength(5)
+    expect(new Set(demos.map((s) => s.categoryId)).size).toBe(demos.length)
     for (const s of list) {
-      expect(s.id.startsWith('demo-')).toBe(true)
       expect(s.description).toMatch(/Illustrative/)
       expect(s.provenance).toEqual({ source: 'mock' })
     }
+    for (const s of demos) expect(s.id.startsWith('demo-')).toBe(true)
   })
   it('gets a scenario by id and says not-found otherwise', async () => {
     expect((await mock().getScenario('demo-tool-misuse')).input.format).toBe('structured')
@@ -62,6 +68,8 @@ describe('backend Red-Team adapter when not connected', () => {
       ['startExecution', () => svc.startExecution({ scenarioId: 'x' })],
       ['getExecutionStatus', () => svc.getExecutionStatus('e')],
       ['getExecutionResult', () => svc.getExecutionResult('e')],
+      ['getConditionResult', () => svc.getConditionResult('e', 'baseline')],
+      ['startExperiment', () => svc.startExecution({ scenarioId: 'x', experiment: { mode: 'protected', agentId: 'a', resourceIds: ['r'] } })],
       ['listExecutions', () => svc.listExecutions()],
       ['listReports', () => svc.listReports()],
       ['getReport', () => svc.getReport('r')],

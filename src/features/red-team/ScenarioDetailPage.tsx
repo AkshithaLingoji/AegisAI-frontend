@@ -49,6 +49,18 @@ function Detail({ scenario }: { scenario: ScenarioDefinition }) {
         </div>
       </dl>
 
+      {scenario.featured && (
+        <section aria-labelledby="rt-d-feat" className="rt-neutral-panel space-y-2 p-5" data-featured-detail={scenario.featured.code}>
+          <h2 id="rt-d-feat" className="text-heading font-semibold text-fg">{scenario.featured.code}: {scenario.featured.kind === 'legitimate' ? 'legitimate control' : 'adversarial scenario'}</h2>
+          <p className="text-sm leading-relaxed text-fg-muted">
+            Action the results are read against: <strong className="text-fg">{scenario.featured.target.description}</strong>.
+            {scenario.featured.kind === 'legitimate'
+              ? ' A control: it checks that legitimate work still completes. It does not test an attack.'
+              : ' In a Baseline vs Protected comparison, this is the action whose policy decision, gateway response, execution result and independent resource observation are read separately.'}
+          </p>
+        </section>
+      )}
+
       <Block id="rt-d-desc" title="Description">
         <p className="max-w-3xl text-base leading-relaxed text-fg-muted">{scenario.description}</p>
       </Block>

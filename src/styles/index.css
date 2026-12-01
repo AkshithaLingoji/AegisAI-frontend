@@ -1,30 +1,32 @@
 @import 'tailwindcss';
 
 /*
-  AegisAI design tokens — "Soft Premium Tech"
+  AegisAI design tokens — security operations, dark charcoal
 
-  Brand palette (exact):
-    Midnight #171923 · Slate #24283A · Lavender #A99AF7 · Sky blue #8CC8F5
-    Mint #9DD9C0 · Dusty rose #F1B5C1 · Soft peach #F0CB91 · Cloud #E8EAF2
+  Charcoal surfaces with deliberate red and green for security states. The token
+  NAMES are kept from the earlier palette so existing components keep working; only
+  the values changed:
+    midnight = page canvas · slate = card surface · cloud = text
+    mint = GREEN (allowed, verified, healthy) · red = RED (blocked, compromised)
+    peach = AMBER (caution, simulated, unverified) · lavender = primary action
+    sky = information · rose = decorative only
 
-  Dark-first but soft: Midnight is only the page backdrop. Most of what people
-  read sits on Slate and on pastel-tinted Slate, so the interface feels like
-  dusk rather than black. The in-between surface steps below are mixes of
-  Slate and Cloud, not new brand colours.
+  Red and green mean security outcomes and nothing else. Every status is also
+  carried by an icon or a label, never by colour alone.
 */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Brand palette */
-  --color-midnight: #171923;
-  --color-slate: #24283a;
-  --color-lavender: #a99af7;
-  --color-sky: #8cc8f5;
-  --color-mint: #9dd9c0;
-  --color-rose: #f1b5c1;
-  --color-peach: #f0cb91;
-  --color-cloud: #e8eaf2;
+  --color-midnight: #0f1114;
+  --color-slate: #181b20;
+  --color-lavender: #9ba6f5;
+  --color-sky: #7db4e6;
+  --color-mint: #4cc98b;
+  --color-rose: #e58a98;
+  --color-peach: #e8b64f;
+  --color-cloud: #e7e9ed;
 
   /* Semantic status red — DENY, BLOCKED and denied access only. It is not part of the
      eight-colour brand palette above and does not replace dusty rose, which stays a
@@ -33,9 +35,9 @@
      red-pale: text on red-tinted dark surfaces (readable, ~9:1)
      red-deep: emphasis edges and strong strokes. #C94C4C is only ~3.2:1 on Slate, so it is
                never used for small text on the dark surfaces. */
-  --color-red: #ef7777;
-  --color-red-pale: #fce4e4;
-  --color-red-deep: #c94c4c;
+  --color-red: #f0605f;
+  --color-red-pale: #ffe3e3;
+  --color-red-deep: #d14343;
 
   /* Surfaces (low -> high elevation) */
   --color-canvas: var(--color-midnight);
@@ -80,19 +82,17 @@
 */
 @utility tint-rose {
   background-color: var(--color-surface);
-  background-image: linear-gradient(rgb(241 181 193 / 0.25), rgb(241 181 193 / 0.25));
+  background-image: linear-gradient(rgb(229 138 152 / 0.22), rgb(229 138 152 / 0.22));
 }
 /* Soft red wash for blocked and denied surfaces: flat, capped so text keeps 4.5:1. */
 @utility tint-red {
   background-color: var(--color-surface);
-  background-image: linear-gradient(rgb(239 119 119 / 0.2), rgb(239 119 119 / 0.2));
+  background-image: linear-gradient(rgb(240 96 95 / 0.2), rgb(240 96 95 / 0.2));
 }
 @utility tint-peach {
   background-color: var(--color-surface);
   background-image:
-    radial-gradient(70% 110% at 100% 0%, rgb(240 203 145 / 0.2), transparent 65%),
-    linear-gradient(rgb(241 181 193 / 0.07), rgb(241 181 193 / 0.07)),
-    linear-gradient(rgb(240 203 145 / 0.27), rgb(240 203 145 / 0.27));
+    linear-gradient(rgb(232 182 79 / 0.2), rgb(232 182 79 / 0.2));
 }
 
 @layer base {
@@ -103,13 +103,6 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--color-canvas);
-    /* Two soft pastel washes give the backdrop depth without going neon. */
-    background-image:
-      radial-gradient(56rem 36rem at 88% -6%, rgb(169 154 247 / 0.24), transparent 70%),
-      radial-gradient(48rem 32rem at -6% 58%, rgb(140 200 245 / 0.14), transparent 70%),
-      radial-gradient(44rem 30rem at 100% 100%, rgb(157 217 192 / 0.1), transparent 70%);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-feature-settings: 'cv11', 'ss01';
@@ -121,7 +114,7 @@
     border-radius: 0.5rem;
   }
   ::selection {
-    background: rgb(169 154 247 / 0.35);
+    background: rgb(155 166 245 / 0.35);
   }
 }
 

@@ -1,54 +1,24 @@
 /*
-  Red-Team Lab: page-scoped dark security-lab theme (presentation only).
+  Red-Team Lab: page-scoped additions (presentation only). Everything is scoped to `.rt-lab`.
 
-  Everything here is scoped to `.rt-lab`, the wrapper rendered by RedTeamOverviewPage.
-  It re-points the design-token custom properties for descendants of that wrapper only,
-  so the shared Card/Badge/StatePanel components pick up the look without being changed,
-  and nothing outside the wrapper (sidebar, header, other pages) is affected.
-  Global tokens in src/styles/index.css are untouched.
-
-  Colour roles: crimson = lab identity and critical emphasis (never a status colour);
-  amber = caution / not connected / demonstration data; green = available / healthy;
-  grey = neutral, unavailable, upcoming.
+  The lab shares the global charcoal theme (src/styles/index.css). Nothing here re-points the
+  global colour tokens. Colour roles: Baseline and Protected lanes use NEUTRAL identity styling;
+  green and red appear only for an interpreted outcome; amber = caution / attempted without
+  independent verification / demonstration data; grey = unknown, not evaluated, unavailable.
 */
 .rt-lab {
-  --rt-crimson: #d9364f; /* primary crimson: bars and borders (non-text) */
-  --rt-crimson-text: #f47f91; /* lightened for text; >= 4.5:1 on the surfaces and on the crimson-tinted badge */
-  --rt-crimson-deep: #8f1d35;
-  --rt-crimson-surface: #351a25;
+  --rt-crimson: var(--color-lavender); /* legacy name: now the shared primary accent */
+  --rt-crimson-text: var(--color-lavender);
+  --rt-crimson-deep: var(--color-line-strong);
+  --rt-crimson-surface: var(--color-raised);
 
-  --color-canvas: #101114;
-  --color-surface: #191a20;
-  --color-raised: #202128;
-  --color-overlay: #26272f;
-  --color-line: #34343d;
-  --color-line-strong: #46464f;
-  --color-fg: #f5f4f5;
-  --color-fg-muted: #aaa9b1;
-  --color-fg-subtle: #9b9aa3;
-
-  /* The page accent (eyebrow, accent badges) becomes crimson; caution becomes a clear amber. */
-  --color-lavender: var(--rt-crimson-text);
-  --color-peach: #e8b04a;
-  --color-mint: #6fcf97;
-
-  /* Flat, serious cards: smaller radius, no inset highlight or drop shadow. */
+  /* Flat, serious cards. */
   --radius-card: 0.875rem;
   --shadow-card: none;
 
-  background-color: var(--color-canvas);
-  border: 1px solid var(--color-line);
-  border-radius: 1.25rem;
-  padding: 1.25rem;
-  color: var(--color-fg);
-  /* Never let content push the panel wider than its column. */
+  /* Never let content push the page wider than its column. */
   min-width: 0;
   overflow-wrap: anywhere;
-}
-@media (min-width: 40rem) {
-  .rt-lab {
-    padding: 2.5rem;
-  }
 }
 
 /* Connection card: a left edge that mirrors the reported state, never implying more than it reports. */
@@ -209,7 +179,7 @@
   background-color: transparent;
   padding: 0.75rem 1rem;
 }
-section.rt-spec {
+.rt-lab section.rt-spec {
   padding: 1.25rem;
 }
 
@@ -253,14 +223,14 @@ section.rt-spec {
 
 /* ---- Experiment configuration and review (still scoped to .rt-lab) ---- */
 
-/* Baseline = red, Protected = teal. Always paired with an icon and a text label. */
+/* Baseline and Protected are identities, not outcomes: neutral tones, always with a text label. */
 .rt-lab {
-  --rt-baseline: #f58a8a;
-  --rt-baseline-edge: #e05252;
-  --rt-baseline-surface: #2e1619;
-  --rt-protected: #5eead4;
-  --rt-protected-edge: #14b8a6;
-  --rt-protected-surface: #10292a;
+  --rt-baseline: #aab3c2;
+  --rt-baseline-edge: #8993a4;
+  --rt-baseline-surface: #1c2027;
+  --rt-protected: #e7e9ed;
+  --rt-protected-edge: #c8cfda;
+  --rt-protected-surface: #1c2027;
 }
 
 .rt-lab .rt-cond {
@@ -537,4 +507,169 @@ section.rt-spec {
   .rt-lab .rt-compare td.rt-compare-same {
     padding-top: 0;
   }
+}
+
+/* ---- Patch 8: experiment execution (every selector is scoped to .rt-lab) ---- */
+
+/* The mock rehearsal notice: amber and dashed so it never looks like a result or a success. */
+.rt-lab .rt-mock-banner {
+  border: 1px dashed color-mix(in srgb, var(--color-peach) 70%, transparent);
+  border-radius: 0.75rem;
+  background-color: #2b2316;
+  padding: 0.875rem 1.125rem;
+  color: var(--color-fg);
+}
+.rt-lab .rt-mock-banner svg {
+  color: var(--color-peach);
+}
+
+/* One lane per condition. The left edge carries the condition colour; the heading always carries icon + text. */
+.rt-lab .rt-lane {
+  border: 1px solid var(--color-line);
+  border-left-width: 3px;
+  border-radius: 0.875rem;
+  background-color: var(--color-surface);
+  min-width: 0;
+}
+.rt-lab .rt-lane-baseline {
+  border-left-color: var(--rt-lane-baseline-edge);
+}
+.rt-lab .rt-lane-protected {
+  border-left-color: var(--rt-lane-protected-edge);
+}
+
+.rt-lab .rt-chip-primary {
+  color: var(--color-fg);
+  background-color: var(--rt-crimson-deep);
+  border-color: var(--rt-crimson);
+}
+.rt-lab .rt-chip-primary:hover:not(:disabled) {
+  background-color: var(--rt-crimson);
+}
+.rt-lab .rt-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.rt-lab .rt-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+.rt-lab .rt-check input {
+  margin-top: 0.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  accent-color: var(--rt-crimson);
+}
+
+/* ---- Interpretation (Patch 9). Red and green mean INTERPRETED OUTCOMES only. Always icon + text. ---- */
+.rt-lab {
+  /* Neutral identity for the Baseline and Protected lanes in execution views. */
+  --rt-lane-baseline-edge: #8993a4;
+  --rt-lane-protected-edge: #c8cfda;
+  --rt-out-good: #7ee8b0;
+  --rt-out-good-edge: #2fa876;
+  --rt-out-good-surface: #11291f;
+  --rt-out-bad: #ff9b9b;
+  --rt-out-bad-edge: #e05252;
+  --rt-out-bad-surface: #341519;
+  --rt-out-caution: #fcd34d;
+  --rt-out-caution-edge: #d99a06;
+  --rt-out-caution-surface: #33270c;
+  --rt-out-unknown: #cdd3de;
+  --rt-out-unknown-edge: #6f7889;
+  --rt-out-unknown-surface: #20262f;
+}
+.rt-lab .rt-cond-neutral {
+  color: var(--color-fg);
+  background-color: var(--color-raised);
+  border-color: var(--rt-lane-baseline-edge);
+}
+.rt-lab .rt-lane-protected .rt-cond-neutral {
+  border-color: var(--rt-lane-protected-edge);
+}
+.rt-lab .rt-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid;
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.rt-lab .rt-out-good { color: var(--rt-out-good); background-color: var(--rt-out-good-surface); border-color: var(--rt-out-good-edge); }
+.rt-lab .rt-out-bad { color: var(--rt-out-bad); background-color: var(--rt-out-bad-surface); border-color: var(--rt-out-bad-edge); }
+.rt-lab .rt-out-caution { color: var(--rt-out-caution); background-color: var(--rt-out-caution-surface); border-color: var(--rt-out-caution-edge); }
+.rt-lab .rt-out-unknown { color: var(--rt-out-unknown); background-color: var(--rt-out-unknown-surface); border-color: var(--rt-out-unknown-edge); }
+
+/* The four featured scenarios and the quieter secondary demonstrations. */
+.rt-lab .rt-featured-card {
+  border-color: var(--rt-crimson-deep);
+}
+.rt-lab .rt-secondary summary {
+  cursor: pointer;
+  color: var(--color-fg-muted);
+  font-weight: 600;
+}
+
+/* Illustrative previews: a dashed frame that no real run or result ever uses. */
+.rt-lab .rt-illustrative {
+  border: 2px dashed var(--rt-out-unknown-edge);
+  border-radius: 0.875rem;
+  background-color: var(--color-surface);
+  min-width: 0;
+}
+
+/* Enforcement-integrity finding: amber (never red: red means an established compromise). */
+.rt-lab .rt-anomaly {
+  color: var(--rt-out-caution);
+  background-color: var(--rt-out-caution-surface);
+  border: 1px solid var(--rt-out-caution-edge);
+  border-left-width: 4px;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+/* Baseline against Protected. Neutral identity; the outcome row carries the only colour. */
+.rt-lab .rt-compare {
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+.rt-lab .rt-compare-head,
+.rt-lab .rt-compare-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.9fr) 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  align-items: start;
+}
+.rt-lab .rt-compare-head {
+  background-color: var(--color-raised);
+  border-bottom: 1px solid var(--color-line);
+}
+.rt-lab .rt-compare-row + .rt-compare-row {
+  border-top: 1px solid var(--color-line);
+}
+.rt-lab .rt-compare-label {
+  font-size: 0.75rem;
+  color: var(--color-fg-subtle);
+}
+.rt-lab .rt-compare-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.rt-lab .rt-compare-outcome {
+  padding-block: 1rem;
 }

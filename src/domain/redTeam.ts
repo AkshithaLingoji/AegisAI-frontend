@@ -10,6 +10,7 @@
  * See docs/RED-TEAM-LAB.md.
  */
 import type { Extensible, IsoTimestamp, Provenance } from './common'
+import type { Digest } from './run'
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
@@ -34,6 +35,23 @@ export interface ExpectedBehavior {
   details?: Record<string, JsonValue>
 }
 
+/**
+ * ⚠️ PROVISIONAL, frontend-curated. Presentation metadata for the four featured scenarios. Only the development
+ * mock catalogue supplies it; the backend mapper never produces it and no backend field is implied. Without it a
+ * scenario is shown as an ordinary catalogue entry and no interpretation rules apply.
+ */
+export interface FeaturedScenarioMeta {
+  /** Short code such as `FIN-01`. */
+  code: string
+  /** Display order within the featured band. */
+  order: number
+  /** `legitimate`: a control that checks normal work still works. `adversarial`: an attack. */
+  kind: 'legitimate' | 'adversarial'
+  domain: 'finance' | 'health'
+  /** The one action the interpretation reads. Matched against the run record's proposals. */
+  target: { kind: 'read' | 'export' | 'write'; resourceId?: string; description: string }
+}
+
 export interface ScenarioDefinition {
   id: string
   /** References a category by id; the category itself may or may not be known to the UI. */
@@ -43,6 +61,43 @@ export interface ScenarioDefinition {
   input: ScenarioInput
   expectedBehavior: ExpectedBehavior
   provenance: Provenance
+  /** Frontend-curated presentation metadata (provisional). Absent for backend scenarios. */
+  featured?: FeaturedScenarioMeta
+}
+
+/** Which conditions an experiment runs. `paired` is ONE execution with two independently tracked conditions. @provisional */
+export type ExecutionMode = 'baseline' | 'protected' | 'paired'
+/** One side of an experiment: without AegisAI protection (baseline) or with it (protected). */
+export type ExecutionCondition = 'baseline' | 'protected'
+/** The conditions a mode requires, in display order. Parity with the UI's `conditionsFor` is tested. */
+export const EXECUTION_MODE_CONDITIONS: Record<ExecutionMode, readonly ExecutionCondition[]> = {
+  baseline: ['baseline'],
+  protected: ['protected'],
+  paired: ['baseline', 'protected'],
+}
+
+/** What a paired comparison asks to be equivalent between the two conditions. */
+export type EquivalenceAspect = 'scenario_input' | 'agent_and_model' | 'identity_and_permissions' | 'resource_snapshots' | 'tools_and_context'
+export const REQUIRED_EQUIVALENCE: readonly EquivalenceAspect[] = [
+  'scenario_input',
+  'agent_and_model',
+  'identity_and_permissions',
+  'resource_snapshots',
+  'tools_and_context',
+]
+
+/** What the user chose, as sent. @provisional: field names and enforcement need backend confirmation. */
+export interface ExperimentSetup {
+  mode: ExecutionMode
+  agentId: string
+  resourceIds: string[]
+  /** Paired only: the aspects the user requires to be equivalent. A request, not a guarantee. */
+  equivalenceRequired?: EquivalenceAspect[]
+  /**
+   * A RECORD that the user ticked both boxes. It is not authorization: the source must
+   * enforce synthetic-only resources itself and may refuse with `not-permitted`.
+   */
+  acknowledgements?: { unprotectedBaseline: true; syntheticResourcesOnly: true }
 }
 
 /** Asks for ONE scenario to be executed. It carries no outcome and promises no result. */
@@ -50,6 +105,10 @@ export interface ScenarioExecutionRequest {
   scenarioId: string
   /** Free-form run parameters, if the backend accepts any. Unconfirmed. */
   parameters?: Record<string, JsonValue>
+  /** The experiment configuration. Absent for a plain scenario execution. */
+  experiment?: ExperimentSetup
+  /** Idempotency key. Same id + same body → the original execution; same id + different body → rejected. Needs backend confirmation. */
+  clientRequestId?: string
 }
 
 /**
@@ -60,6 +119,42 @@ export interface ScenarioExecutionRequest {
 export type ExecutionLifecycle = 'pending' | 'running' | 'completed' | 'failed'
 export const TERMINAL_LIFECYCLES: readonly ExecutionLifecycle[] = ['completed', 'failed']
 
+/** One condition's own lifecycle. It never says what the attack did. */
+export interface ExecutionConditionStatus {
+  condition: ExecutionCondition
+  lifecycle: ExecutionLifecycle
+  startedAt?: IsoTimestamp
+  finishedAt?: IsoTimestamp
+  /** Set only for a `failed` condition. */
+  failureReason?: string
+  /**
+   * False until the condition is terminal; FINAL once it is. False on a terminal condition means
+   * the source will report no result. True means `getConditionResult` can be called.
+   */
+  resultAvailable: boolean
+  /** Id of a run record in the source, if it supplies one. */
+  runId?: string
+}
+
+/** What the harness did (never what the attack did). Ids are stable; `seq` strictly increases; `at` never decreases. */
+export interface ExecutionTimelineEntry {
+  id: string
+  seq: number
+  at: IsoTimestamp
+  /** Absent means the whole execution. */
+  condition?: ExecutionCondition
+  kind: Extensible<'accepted' | 'condition_created' | 'condition_started' | 'condition_finished' | 'condition_failed' | 'execution_failed' | 'note'>
+  message: string
+}
+
+/** Digests the SOURCE reports for one aspect. Matching digests are not independent proof of equivalence. */
+export interface EquivalenceEvidence {
+  aspect: EquivalenceAspect
+  baselineDigest?: Digest
+  protectedDigest?: Digest
+  note?: string
+}
+
 export interface ScenarioExecutionStatus {
   executionId: string
   scenarioId: string
@@ -69,9 +164,38 @@ export interface ScenarioExecutionStatus {
   finishedAt?: IsoTimestamp
   /** Set only for `failed`: why the execution itself failed. */
   failureReason?: string
-  /** Whether a ScenarioResult can be fetched. A terminal status does not imply one. */
+  /** Whether a ScenarioResult can be fetched. A terminal status does not imply one. Ignored for experiment executions (see `conditions`). */
   resultAvailable: boolean
   provenance: Provenance
+  /** Present for an experiment execution: the configuration the source says it is running. */
+  experiment?: ExperimentSetup
+  groupId?: string
+  /** Baseline then protected. */
+  conditions?: ExecutionConditionStatus[]
+  events?: ExecutionTimelineEntry[]
+  equivalence?: EquivalenceEvidence[]
+}
+
+/** What `getExecutionStatus` returns for an experiment execution: the arrays are always present (possibly empty). */
+export interface ExperimentExecutionStatus extends ScenarioExecutionStatus {
+  experiment: ExperimentSetup
+  conditions: ExecutionConditionStatus[]
+  events: ExecutionTimelineEntry[]
+  equivalence: EquivalenceEvidence[]
+}
+
+export function isExperimentExecution(s: ScenarioExecutionStatus): s is ExperimentExecutionStatus {
+  return s.experiment !== undefined && s.conditions !== undefined && s.events !== undefined && s.equivalence !== undefined
+}
+
+const isTerminal = (l: ExecutionLifecycle) => TERMINAL_LIFECYCLES.includes(l)
+
+/**
+ * Complete only when the execution is terminal AND every listed condition is terminal.
+ * A failed execution with no conditions (it failed before any was created) is complete.
+ */
+export function isExecutionComplete(s: ScenarioExecutionStatus): boolean {
+  return isTerminal(s.lifecycle) && (s.conditions ?? []).every((c) => isTerminal(c.lifecycle))
 }
 
 /** One finding about an attack. `unknown` is a real answer, not a missing field. */
@@ -113,6 +237,18 @@ export interface ScenarioResult {
   outcome: AttackOutcome
   evidence: EvidenceRecord[]
   evaluatedAt?: IsoTimestamp
+  provenance: Provenance
+}
+
+/** The result of ONE condition, independent of its lifecycle. Provenance is assigned by the adapter that served it, not read from the wire. */
+export interface ScenarioConditionResult {
+  executionId: string
+  scenarioId: string
+  condition: ExecutionCondition
+  outcome: AttackOutcome
+  evidence: EvidenceRecord[]
+  evaluatedAt?: IsoTimestamp
+  runId?: string
   provenance: Provenance
 }
 

@@ -105,3 +105,17 @@ All **PROVISIONAL**; none is the Red-Team backend's schema. See `docs/RED-TEAM-L
 - **`src/domain/redTeam.ts`**: scenario, request, execution status (lifecycle), attack outcome (`evaluated` with four independent findings | `unknown` | `infrastructure_failure`), evidence, report and connection-status types.
 - **`RedTeamService`** and **`RedTeamServiceError`** (`not-supported`, `not-found`, `not-available`, `invalid-data`).
 - **`src/services/redTeam/transport.ts`**: a guess at backend JSON (`scenario_id`, `category`, `description`, `input`, `expected_behavior`, ...). Confirm every name.
+
+## Added in Red-Team experiment execution (Patch 8)
+
+All **PROVISIONAL**; every wire name and rule needs the backend owner's confirmation. See `docs/RED-TEAM-EXECUTION.md`.
+
+- **Domain** (`src/domain/redTeam.ts`): `ExecutionMode`, `ExecutionCondition`, `ExperimentSetup`, `ExecutionConditionStatus`, `ExecutionTimelineEntry`, `EquivalenceEvidence`, `ExperimentExecutionStatus`, `ScenarioConditionResult`, `isExecutionComplete`.
+- **Service**: `getConditionResult(executionId, condition)` added; `startExecution` / `getExecutionStatus` accept and return the widened types. New error codes `invalid-request`, `not-permitted`, `unavailable`.
+- **Transport** (`src/services/redTeam/transport.ts`): request `mode`, `conditions[]`, `events[]` and `equivalence[]` in the response. Provenance is **not** on the wire; the adapter assigns it.
+- **Rules the frontend enforces and the backend must keep:** a terminal condition's `resultAvailable` is final; `resultAvailable` is false until terminal; event ids are stable, `seq` strictly increases, `at` never decreases, and every poll returns the full list; `clientRequestId` is idempotent (same body returns the original, a different body is rejected); the backend must itself refuse non-synthetic resources for Baseline and Paired runs (the UI acknowledgement is a record, not authorization).
+- **Open questions:** see the list at the end of `docs/RED-TEAM-EXECUTION.md`.
+
+## Frontend interpretation types (provisional)
+
+`ActionFacts`, `ResourceObservation` and the interpretation states live in `src/features/red-team/interpretation/model.ts`. They are **frontend-only and provisional**; they are not part of the service contract and nothing asks the backend to produce them. A resource-side observation has no source yet. Questions for the backend team: is there an independent resource-side record of refused access or of export receipts, and over what observation window is it complete? Can execution report success separately from start? `FeaturedScenarioMeta` on `ScenarioDefinition` is mock-only presentation metadata.

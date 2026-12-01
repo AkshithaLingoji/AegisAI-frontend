@@ -3,6 +3,8 @@ import { buttonClasses, StatePanel } from '@/components/ui'
 
 export function NotFoundPage() {
   return (
+    <>
+    <h1 className="sr-only">Page not found</h1>
     <StatePanel
       variant="empty"
       title="This page doesn't exist"
@@ -13,5 +15,6 @@ export function NotFoundPage() {
         </Link>
       }
     />
+    </>
   )
 }

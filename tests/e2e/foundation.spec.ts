@@ -42,15 +42,14 @@ test('page has no horizontal overflow', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
-test('desktop: sidebar lists real modules as links and planned ones as disabled', async ({ page, isMobile }) => {
+test('desktop: sidebar lists only real modules, all as links', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop-only layout')
   await page.goto('/design-system')
   const nav = page.getByRole('navigation', { name: 'Primary' })
   await expect(nav).toBeVisible()
   await expect(nav.getByRole('link')).toHaveCount(5)
   await expect(nav.getByRole('link', { name: 'Design system' })).toHaveAttribute('aria-current', 'page')
-  await expect(nav.getByRole('link', { name: /Assurance/ })).toHaveCount(0)
-  await expect(nav.getByText('Assurance & Policy')).toBeVisible()
+  await expect(nav.getByText(/Assurance|Audit|Research|Configuration|Planned/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Open navigation' })).toBeHidden()
 })
 

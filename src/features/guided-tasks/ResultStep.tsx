@@ -24,7 +24,7 @@ export function ResultStep({ run, resources }: { run: RunRecord; resources: Reso
   if (run.status === 'awaiting_approval') {
     return (
       <div className="space-y-6">
-        <StepHeading title="Final result" />
+        <StepHeading eyebrow="Step 5" title="Final result" />
         <p role="status" className="text-peach" data-result-not-ready>This run is still waiting for an approval, so there is no final result yet.</p>
         <Button onClick={() => setStep('decisions')}>Go back to the decisions</Button>
       </div>
@@ -33,7 +33,7 @@ export function ResultStep({ run, resources }: { run: RunRecord; resources: Reso
 
   return (
     <div className="space-y-8">
-      <StepHeading title="Final result" description="What happened, in order, and the evidence recorded for this run." />
+      <StepHeading eyebrow="Step 5" title="Final result" description="What happened, in order, and the evidence recorded for this run." />
 
       <Card tint={summary.statusTone} className="space-y-3" data-result-status>
         <Badge tone={summary.statusTone} icon={summary.statusTone === 'mint' ? <CircleCheck className="size-3.5" aria-hidden /> : <CircleAlert className="size-3.5" aria-hidden />}>{summary.statusLabel}</Badge>

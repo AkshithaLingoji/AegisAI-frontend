@@ -19,10 +19,7 @@ export function TaskChooser({ tasks, customAvailable, sessionRuns }: { tasks: Gu
 
   return (
     <div className="space-y-8">
-      <StepHeading
-        title="Choose a task"
-        description="Pick a scenario to watch an AI agent propose actions, and see how AegisAI evaluates each one before anything runs."
-      />
+      <StepHeading eyebrow="Step 1" title="Choose a task" description="Each task shows an agent proposing actions and AegisAI evaluating them." />
       <ul className="grid gap-5 lg:grid-cols-2" aria-label="Guided tasks">
         {tasks.map(({ task, objective, includesApproval }) => {
           const Icon = DOMAIN_ICON[String(task.domain) as keyof typeof DOMAIN_ICON] ?? FileText

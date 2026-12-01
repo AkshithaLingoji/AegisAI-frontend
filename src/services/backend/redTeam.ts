@@ -26,6 +26,7 @@ export function createBackendRedTeamService(options: BackendOptions): RedTeamSer
     startExecution: nc('executions'),
     getExecutionStatus: nc('execution status'),
     getExecutionResult: nc('execution results'),
+    getConditionResult: nc('condition results'),
     listExecutions: nc('execution history'),
     listReports: nc('reports'),
     getReport: nc('report information'),

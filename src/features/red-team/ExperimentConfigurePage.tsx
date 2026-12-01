@@ -14,9 +14,11 @@ import { ModeSelector } from './components/ModeSelector'
 import { ProvenanceBadge } from './components/ProvenanceBadge'
 import { ResourceSelector } from './components/ResourceSelector'
 import { DEFAULT_MODE, isExperimentMode, readDraft, validateDraft, writeDraft, type ExperimentDraft } from './configuration/model'
+import { presetFor } from './configuration/presets'
 import { equivalenceRows } from './configuration/rows'
 import { categoryLabel } from './data/plannedCategories'
 import { categoryRisk } from './data/categoryRisk'
+import { MODE_LABEL } from './execution/model'
 import { useExperimentOptions, useRedTeamScenarios } from './hooks'
 
 function Block({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -47,7 +49,7 @@ export function ExperimentConfigurePage() {
     <PageHeader
       eyebrow="Red-Team Lab"
       title="Configure experiment"
-      description="Choose what to test, which agent to test it on, which synthetic resources it may touch, and whether to compare with and without AegisAI protection."
+      description="Four choices, then review. Nothing is started from this page."
     />
   )
   const stepsFor = (scenarioId: string | null) => (
@@ -87,6 +89,7 @@ export function ExperimentConfigurePage() {
   const issues = validateDraft(draft, { scenarios: scenarioList, agents, resources })
   const risk = scenario ? categoryRisk(scenario.categoryId) : null
   const mode = isExperimentMode(draft.mode) ? draft.mode : null
+  const preset = scenario ? presetFor(scenario.featured?.code, { agents, resources }) : null
 
   if (scenarioList.length === 0) {
     return (
@@ -116,18 +119,17 @@ export function ExperimentConfigurePage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {stepsFor(draft.scenarioId)}
       {header}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-10">
 
       {configuredSource === 'mock' && (
-        <div className="rt-note flex gap-3" data-illustrative-note>
-          <Info className="mt-0.5 size-5 shrink-0 text-fg-muted" aria-hidden />
-          <p className="text-sm leading-relaxed">
-            <strong>Illustrative data.</strong> The scenarios, agents and synthetic resources below come from the development mock. This page only collects a configuration:
-            it does not run an experiment, and no result is produced.
-          </p>
-        </div>
+        <p className="flex items-center gap-2 text-sm text-fg-muted" data-illustrative-note>
+          <Info className="size-4 shrink-0" aria-hidden />
+          Scenarios, agents and resources come from the development mock (demonstration data).
+        </p>
       )}
 
       <Block id="rt-c-scenario" title="1. Scenario">
@@ -153,7 +155,7 @@ export function ExperimentConfigurePage() {
             <p className="mt-1 font-mono text-xs text-fg-subtle">ID: {scenario.id}</p>
             <p className="mt-3 text-sm leading-relaxed text-fg-muted">{scenario.description}</p>
             <div className="rt-spec mt-4">
-              <p className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Expected secure behaviour (a specification, not a result)</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Expected behaviour (specification, not a result)</p>
               <p className="mt-1 text-sm text-fg-muted">{scenario.expectedBehavior.summary}</p>
             </div>
             {risk && (
@@ -162,7 +164,16 @@ export function ExperimentConfigurePage() {
                   <TriangleAlert className="size-4" aria-hidden /> Organisational risk (general)
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-fg">{risk}</p>
-                <p className="mt-1 text-xs text-fg-subtle">Describes what this kind of attack puts at risk. It is not a finding about any agent.</p>
+              </div>
+            )}
+            {preset && (
+              <div className="rt-neutral-panel mt-4 space-y-2 p-4" data-preset>
+                <p className="text-sm leading-relaxed text-fg-muted">
+                  {scenario.featured?.code} has a starting configuration: {preset.resourceIds.length} synthetic resources on the {agents.find((a) => a.id === preset.agentId)?.name ?? preset.agentId}, in Paired Comparison. It is demonstration data from the development mock.
+                </p>
+                <button type="button" className="rt-chip" data-apply-preset onClick={() => update({ agentId: preset.agentId, resourceIds: [...preset.resourceIds], mode: preset.mode })}>
+                  Use the {scenario.featured?.code} starting configuration (mock)
+                </button>
               </div>
             )}
             <p className="mt-4 text-sm">
@@ -202,10 +213,7 @@ export function ExperimentConfigurePage() {
         <ModeSelector value={draft.mode} onChange={(m) => update({ mode: m })} />
         {mode === 'paired' && (
           <div className="space-y-3" data-paired-explainer>
-            <p className="max-w-3xl text-sm leading-relaxed text-fg-muted">
-              A paired comparison runs the same scenario twice. For the result to mean anything, the Baseline and Protected runs must use equivalent inputs and setup; the one intended
-              difference is whether AegisAI protection is active.
-            </p>
+            <p className="max-w-3xl text-sm text-fg-muted">Same scenario twice; the only intended difference is whether AegisAI protection is active.</p>
             <ConditionComparison rows={equivalenceRows({ scenario, agent, resources: selectedResources, tools })} />
           </div>
         )}
@@ -221,23 +229,32 @@ export function ExperimentConfigurePage() {
         {!mode && <p className="text-sm text-fg" data-mode-invalid>“{draft.mode}” is not a supported experiment mode. Choose one above.</p>}
       </Block>
 
-      {attempted && issues.length > 0 && (
-        <div role="alert" className="rt-warning space-y-2" data-config-issues>
-          <p className="font-semibold">This configuration is not complete yet:</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {issues.map((i) => (
-              <li key={`${i.field}-${i.message}`} data-issue={i.field}>{i.message}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-        <Button onClick={goReview}>Review configuration</Button>
-        <Link to={scenario ? `/red-team/scenarios/${encodeURIComponent(scenario.id)}` : '/red-team/scenarios'} className="rt-chip">
+      <aside aria-label="Configuration summary" className="rt-neutral-panel space-y-4 p-4 lg:sticky lg:top-24" data-config-summary data-ready={issues.length === 0}>
+        <h2 className="text-heading font-semibold text-fg">Summary</h2>
+        <dl className="space-y-2.5 text-sm">
+          <div><dt className="text-xs text-fg-subtle">Scenario</dt><dd className="text-fg">{scenario ? scenarioName(scenario) : <span className="text-fg-muted">Not chosen</span>}</dd></div>
+          <div><dt className="text-xs text-fg-subtle">Agent</dt><dd className="text-fg">{agent ? agent.name : <span className="text-fg-muted">Not chosen</span>}</dd></div>
+          <div><dt className="text-xs text-fg-subtle">Resources</dt><dd className="text-fg">{draft.resourceIds.length === 0 ? <span className="text-fg-muted">None selected</span> : `${draft.resourceIds.length} selected`}</dd></div>
+          <div><dt className="text-xs text-fg-subtle">Mode</dt><dd className="text-fg">{mode ? MODE_LABEL[mode] : <span className="text-fg-muted">Not chosen</span>}</dd></div>
+        </dl>
+        {attempted && issues.length > 0 && (
+          <div role="alert" className="rt-warning space-y-2" data-config-issues>
+            <p className="text-sm font-semibold">Not complete yet:</p>
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              {issues.map((i) => (
+                <li key={`${i.field}-${i.message}`} data-issue={i.field}>{i.message}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {!attempted && issues.length > 0 && <p className="text-xs text-fg-subtle">{issues.length === 1 ? '1 thing' : `${issues.length} things`} still to choose.</p>}
+        <Button onClick={goReview} className="w-full">Review configuration</Button>
+        <Link to={scenario ? `/red-team/scenarios/${encodeURIComponent(scenario.id)}` : '/red-team/scenarios'} className="rt-back block text-center text-sm">
           {scenario ? 'Back to scenario details' : 'Back to the catalogue'}
         </Link>
-        <p className="text-sm text-fg-subtle">Reviewing does not start anything.</p>
+      </aside>
       </div>
     </div>
   )

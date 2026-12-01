@@ -1,8 +1,9 @@
 import { RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Button, Stepper, StatePanel } from '@/components/ui'
-import { GUIDED_STEPS, useGuidedStore } from '@/state/guidedStore'
+import { Button, StatePanel } from '@/components/ui'
+import { useGuidedStore } from '@/state/guidedStore'
 import { ContextStep } from './ContextStep'
+import { GuidedProgress, SimulationPill } from './GuidedProgress'
 import { DecisionsStep } from './DecisionsStep'
 import { ResultStep } from './ResultStep'
 import { RunStep } from './RunStep'
@@ -16,7 +17,6 @@ export function GuidedTasksPage() {
   const { step, selected, runId, setStep } = useGuidedStore()
   const run = useRun(runId)
 
-  const stepIndex = GUIDED_STEPS.findIndex((s) => s.id === step)
   const data = catalogue.data
   const task = data?.tasks.find((t) => t.task.id === selected)
 
@@ -25,7 +25,8 @@ export function GuidedTasksPage() {
       <PageHeader
         eyebrow="Guided Tasks"
         title="Guided Tasks"
-        description="Walk through one task from request to result: what an AI agent proposes, how AegisAI evaluates each action, and what actually happened. Everything here is simulated."
+        description="Pick a task, run a simulated agent, and see how AegisAI evaluates each action it proposes."
+        actions={<SimulationPill />}
       />
 
       {catalogue.isPending && <StatePanel variant="loading" title="Loading the guided tasks…" description="Fetching the task catalogue and resources." className="py-20" />}
@@ -42,7 +43,7 @@ export function GuidedTasksPage() {
 
       {data && (
         <>
-          <Stepper steps={GUIDED_STEPS} currentIndex={stepIndex} onStepSelect={(i) => setStep(GUIDED_STEPS[i]!.id)} />
+          <GuidedProgress current={step} onSelect={setStep} />
 
           {step === 'choose' && <TaskChooser tasks={data.tasks} customAvailable={scenarios.isSuccess && scenarios.data.length > 0} sessionRuns={sessionRuns.data ?? []} />}
 

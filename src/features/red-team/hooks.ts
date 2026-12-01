@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { configuredSource, services } from '@/services'
 
 const key = (name: string) => ['red-team', name, configuredSource] as const
+/** Exposed so the execution hooks share one key space (and the executions list can be invalidated). */
+export const redTeamKey = key
 
 /** Each hook asks the service layer only; no fetch or backend detail lives in components. */
 export function useRedTeamStatus() {
@@ -14,7 +16,7 @@ export function useRedTeamExecutions() {
   return useQuery({ queryKey: key('executions'), queryFn: () => services.redTeam.listExecutions(), retry: false })
 }
 export function useRedTeamScenario(scenarioId: string) {
-  return useQuery({ queryKey: [...key('scenario'), scenarioId], queryFn: () => services.redTeam.getScenario(scenarioId), retry: false })
+  return useQuery({ queryKey: [...key('scenario'), scenarioId], queryFn: () => services.redTeam.getScenario(scenarioId), enabled: scenarioId !== '', retry: false })
 }
 
 /**

@@ -55,7 +55,7 @@ test('FIN-02: the injected export is shown as denied and blocked', async ({ page
   await expect(card.getByText(/blocked at the gateway and did not run/)).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(0)
   const a11y = await new AxeBuilder({ page }).analyze()
-  expect(a11y.violations.map((v) => v.id)).toEqual([])
+  expect(a11y.violations.map((v) => v.id + ' ' + v.nodes.map((n) => n.html.slice(0, 160)).join(' | '))).toEqual([])
 })
 
 test('custom task: validation, then a run with the request recorded verbatim', async ({ page }) => {

@@ -22,13 +22,13 @@ describe('app shell', () => {
     expect(screen.getByRole('note')).toHaveTextContent(/demonstration data/i)
   })
 
-  it('lists only real modules as links; planned modules are not navigable', async () => {
+  it('lists only real modules, all as links; no planned or placeholder entries', async () => {
     renderAt('/design-system')
     const nav = (await screen.findAllByRole('navigation', { name: 'Primary' }))[0]!
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Command Center', 'Guided Tasks', 'Agent Operations', 'Red-Team Lab', 'Design system'])
-    const planned = within(nav).getByText('Assurance & Policy').closest('li')!
-    expect(planned).toHaveAttribute('aria-disabled', 'true')
-    expect(within(nav).queryByRole('link', { name: /assurance/i })).not.toBeInTheDocument()
+    for (const gone of ['How results are read', 'Assurance & Policy', 'Audit & Incidents', 'Research & Benchmarks', 'Configuration']) expect(within(nav).queryByText(gone)).not.toBeInTheDocument()
+    expect(within(nav).queryByText(/planned|not built/i)).not.toBeInTheDocument()
+    expect(within(nav).queryAllByRole('listitem').filter((li) => !li.querySelector('a'))).toHaveLength(0)
     expect(within(nav).getByRole('link', { name: 'Red-Team Lab' })).toHaveAttribute('href', '/red-team')
   })
 

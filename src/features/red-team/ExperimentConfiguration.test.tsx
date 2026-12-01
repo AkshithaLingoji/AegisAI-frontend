@@ -150,7 +150,7 @@ describe('resource selection and validation', () => {
     const router = await configure()
     await userEvent.click(screen.getByRole('button', { name: 'Review configuration' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('not complete yet')
+    expect(alert).toHaveTextContent('Not complete yet')
     expect(within(alert).getByText(/Choose the target agent/)).toBeInTheDocument()
     expect(within(alert).getByText(/at least one synthetic resource/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/red-team/configure')
@@ -174,7 +174,7 @@ describe('experiment mode', () => {
     }
     expect(within(explainer).getByText('Off')).toBeInTheDocument()
     expect(within(explainer).getByText('On')).toBeInTheDocument()
-    expect(explainer).toHaveTextContent(/one intended difference is whether AegisAI protection is active/)
+    expect(explainer).toHaveTextContent(/only intended difference is whether AegisAI protection is active/)
   })
 
   it('switches mode, warns that a single condition has nothing to compare, and can return to Paired', async () => {
@@ -214,14 +214,17 @@ describe('review', () => {
 
     const compare = document.querySelector('[data-paired-review]') as HTMLElement
     expect(within(compare).getByRole('rowheader', { name: /AegisAI protection/ })).toBeInTheDocument()
-    expect(compare).toHaveTextContent(/This describes the experiment design, not an outcome/)
+    expect(compare).toHaveTextContent(/This is the design, not an outcome/)
     expect(within(screen.getByLabelText('Agent tools')).getAllByRole('listitem').length).toBeGreaterThan(0)
 
     const warnings = [...document.querySelectorAll('[data-warning]')].map((w) => w.getAttribute('data-warning'))
     expect(warnings).toEqual(['baseline-unprotected', 'restricted', 'mock'])
     expect(document.querySelector('[data-execution-note]')).toHaveTextContent('Execution: not started')
-    expect(document.querySelector('[data-execution-note]')).toHaveTextContent(/No attack has been run, no result exists/)
-    expect(screen.queryByRole('button', { name: /run|execute|start/i })).not.toBeInTheDocument()
+    expect(document.querySelector('[data-execution-note]')).toHaveTextContent(/No result exists/)
+    // Starting is offered, but only as a labelled mock rehearsal, and not until both acknowledgements are ticked.
+    const startButton = await screen.findByRole('button', { name: 'Start mock rehearsal (no attack is run)' })
+    expect(startButton).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /run attack|execute/i })).not.toBeInTheDocument()
     const main = (document.querySelector('main') as HTMLElement).textContent ?? ''
     expect(main).not.toMatch(/attack succeeded|AegisAI blocked|blocked the attack|\d+\s*%|\bpassed\b|\bscore/i)
   })

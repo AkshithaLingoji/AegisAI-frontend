@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Info } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { StatePanel } from '@/components/ui'
 import { categoryOptions, filterScenarios } from './catalogue/scenarioFilter'
@@ -34,24 +33,20 @@ export function ScenarioCataloguePage() {
   const all = scenarios.data
   const options = useMemo(() => (all ? categoryOptions(all) : []), [all])
   const shown = useMemo(() => (all ? filterScenarios(all, { query, categoryId }) : []), [all, query, categoryId])
+  // Featured scenarios (frontend-curated metadata, mock only) come first in their own order; everything else is secondary.
+  const featured = useMemo(() => shown.filter((s) => s.featured).sort((a, b) => (a.featured?.order ?? 0) - (b.featured?.order ?? 0)), [shown])
+  const others = useMemo(() => shown.filter((s) => !s.featured), [shown])
+  const filtering = query !== '' || !!categoryId
+  const search = params.toString() ? `?${params.toString()}` : ''
 
   return (
     <div className="space-y-8">
       <PageHeader
         eyebrow="Red-Team Lab"
         title="Scenario Catalogue"
-        description="The adversarial scenarios the lab can draw on: what each one attempts, what it feeds the system under test, and how a well-protected system is expected to behave."
+        description="Pick a scenario to inspect it and configure an experiment. Listing a scenario does not run it."
         actions={status.data && <ConnectionBadge status={status.data} />}
       />
-
-      <div className="rt-note flex gap-3" data-no-execution-note>
-        <Info className="mt-0.5 size-5 shrink-0 text-fg-muted" aria-hidden />
-        <p className="text-sm leading-relaxed">
-          These are scenario <strong>definitions</strong>. Listing one does not mean it has been run: no scenario has been executed or evaluated from this page, and the
-          expected behaviour shown is a specification, not a result. Guided Tasks demonstrates normal workflows and Assurance shows policy decisions; this catalogue is only
-          for deliberately adversarial scenarios.
-        </p>
-      </div>
 
       {scenarios.isPending && <LibraryLoading title="Loading the scenario library…" />}
       {scenarios.isError && <LibraryError error={scenarios.error} subject="The scenario library" onRetry={() => void scenarios.refetch()} />}
@@ -85,12 +80,34 @@ export function ScenarioCataloguePage() {
                 className="py-10"
               />
             </div>
-          ) : (
+          ) : featured.length === 0 ? (
             <ul aria-label="Scenarios" className="grid gap-4 md:grid-cols-2">
               {shown.map((s) => (
-                <ScenarioCard key={s.id} scenario={s} search={params.toString() ? `?${params.toString()}` : ''} />
+                <ScenarioCard key={s.id} scenario={s} search={search} />
               ))}
             </ul>
+          ) : (
+            <div className="space-y-8">
+              <section aria-labelledby="rt-featured" className="space-y-3">
+                <h2 id="rt-featured" className="text-title font-semibold text-fg">Demonstration scenarios</h2>
+                <p className="text-sm text-fg-muted">Two legitimate tasks and two attacks, in finance and health.</p>
+                <ul aria-label="Demonstration scenarios" className="grid gap-4 md:grid-cols-2">
+                  {featured.map((s) => (
+                    <ScenarioCard key={s.id} scenario={s} search={search} />
+                  ))}
+                </ul>
+              </section>
+              {others.length > 0 && (
+                <details className="rt-secondary space-y-3" data-secondary {...(filtering ? { open: true } : {})}>
+                  <summary>Advanced / Additional Scenarios ({others.length})</summary>
+                  <ul aria-label="Additional scenarios" className="mt-3 grid gap-4 md:grid-cols-2">
+                    {others.map((s) => (
+                      <ScenarioCard key={s.id} scenario={s} search={search} />
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
           )}
         </section>
       )}

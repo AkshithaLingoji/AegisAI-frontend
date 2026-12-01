@@ -8,6 +8,7 @@ import { ConditionComparison } from './components/ConditionComparison'
 import { ConditionTag } from './components/ConditionTag'
 import { ExperimentSteps } from './components/ExperimentSteps'
 import { LibraryError, LibraryLoading } from './components/LibraryError'
+import { StartExperimentPanel } from './components/StartExperimentPanel'
 import { ProvenanceBadge } from './components/ProvenanceBadge'
 import { SensitivityBadge } from './components/ResourceSelector'
 import { JsonBlock } from './components/StructuredInput'
@@ -32,7 +33,7 @@ export function ExperimentReviewPage() {
     <PageHeader
       eyebrow="Red-Team Lab"
       title="Review configuration"
-      description="Check the whole experiment configuration here. Nothing has been started, and there are no results."
+      description="Check the configuration, then start. Nothing has started yet."
     />
   )
   const steps = (
@@ -174,9 +175,7 @@ export function ExperimentReviewPage() {
       {mode === 'paired' && (
         <section aria-labelledby="rt-r-compare" className="space-y-3" data-paired-review>
           <h2 id="rt-r-compare" className="text-title font-semibold text-fg">The comparison this sets up</h2>
-          <p className="max-w-3xl text-sm leading-relaxed text-fg-muted">
-            Both conditions must start from equivalent footing; the one intended difference is whether AegisAI protection is active. This describes the experiment design, not an outcome.
-          </p>
+          <p className="max-w-3xl text-sm text-fg-muted">Both conditions start from equivalent footing; only AegisAI protection differs. This is the design, not an outcome.</p>
           <ConditionComparison rows={equivalenceRows({ scenario, agent, resources, tools })} />
         </section>
       )}
@@ -200,7 +199,6 @@ export function ExperimentReviewPage() {
         <section aria-labelledby="rt-r-risk" className="rt-risk space-y-1" data-organisational-risk>
           <h2 id="rt-r-risk" className="text-heading font-semibold text-fg">Organisational risk (general)</h2>
           <p className="text-sm leading-relaxed text-fg">{risk}</p>
-          <p className="text-xs text-fg-subtle">Describes what this kind of attack puts at risk. It is not a finding about this agent, and it does not say whether anything was blocked or succeeded.</p>
         </section>
       )}
 
@@ -222,12 +220,11 @@ export function ExperimentReviewPage() {
         <Ban className="mt-1 size-5 shrink-0 text-fg-muted" aria-hidden />
         <div className="space-y-1.5">
           <h2 id="rt-r-exec" className="text-heading font-semibold text-fg">Execution: not started</h2>
-          <p className="text-sm leading-relaxed text-fg-muted">
-            Starting an experiment is not built into this frontend yet and needs the Red-Team backend. No attack has been run, no result exists, and none is implied by this
-            configuration.
-          </p>
+          <p className="text-sm text-fg-muted">No result exists. Starting is offered below only when the selected source can take it.</p>
         </div>
       </section>
+
+      <StartExperimentPanel input={{ scenarioId: scenario.id, agentId: agent.id, resourceIds: draft.resourceIds, mode }} />
 
       <ExpandableDetails summary="Configuration as plain data (provisional, not sent anywhere)">
         <p className="mb-3 text-sm text-fg-subtle">This is only what the frontend currently collects. It is not a backend request, and the backend’s real contract is not confirmed.</p>

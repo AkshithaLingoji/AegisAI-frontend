@@ -28,7 +28,7 @@ export function DecisionBadge({ decisionKey, raw }: { decisionKey: DecisionKey; 
 export function TrustBadge({ trust }: { trust: TrustMetadata }) {
   const trusted = trust.level === 'declared-trusted'
   return (
-    <Badge tone={trusted ? 'sky' : 'rose'} data-trust={trust.level} icon={trusted ? <UserCheck className="size-3.5" aria-hidden /> : <UserX className="size-3.5" aria-hidden />}>
+    <Badge tone={trusted ? 'sky' : 'peach'} data-trust={trust.level} icon={trusted ? <UserCheck className="size-3.5" aria-hidden /> : <UserX className="size-3.5" aria-hidden />}>
       {trusted ? 'Declared trusted (catalogue)' : trust.assignedBy === 'catalogue' ? 'Untrusted (catalogue)' : 'Untrusted by default'}
     </Badge>
   )
