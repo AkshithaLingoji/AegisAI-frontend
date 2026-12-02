@@ -113,3 +113,6 @@ The execution history page (`/red-team/executions`), Results and Evaluation view
 ## Featured scenarios
 
 The development mock's catalogue lists FIN-01, FIN-02, HLT-01 and HLT-02 first, then the five `demo-*` entries under a collapsed "Advanced / Additional Scenarios" section. FIN-01 and HLT-01 are legitimate controls; FIN-02 and HLT-02 are attacks. The `featured` metadata on `ScenarioDefinition` is frontend-curated and provisional: only the mock supplies it, the backend mapper does not, so in backend mode there is no featuring, preset or interpretation. Each featured scenario has a starting configuration (Paired) on the configure page, offered only when the named agent and resources exist. The former static preview page (`/red-team/preview`, "How results are read") was removed; the interpretation model it illustrated is kept and is used by the execution results. A real paired execution of a featured scenario shows a Baseline-vs-Protected comparison table.
+
+## Simulated Red-vs-Green demo
+See `RED-TEAM-DEMO.md`: a scripted, clearly labelled comparison at `/red-team/demo`, separate from experiments and from the mock rehearsal.

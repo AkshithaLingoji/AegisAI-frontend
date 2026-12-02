@@ -1,0 +1,61 @@
+/* Red-vs-Green comparison (presentation only). Colours come from the interpreted tone via data-tone. */
+.rt-lab .rt-demo-banner {
+  border: 1px dashed var(--rt-out-caution-edge);
+  background-color: var(--rt-out-caution-surface);
+  color: var(--rt-out-caution);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.rt-lab .rt-demo-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  border: 1px solid var(--color-line-strong);
+  border-top-width: 4px;
+  border-radius: 0.875rem;
+  background-color: var(--color-surface);
+  padding: 1.25rem;
+  transition: border-color 400ms ease, background-color 400ms ease;
+}
+.rt-lab .rt-demo-panel[data-tone='bad'] { border-color: var(--rt-out-bad-edge); background-color: color-mix(in srgb, var(--rt-out-bad-surface) 55%, var(--color-surface)); }
+.rt-lab .rt-demo-panel[data-tone='good'] { border-color: var(--rt-out-good-edge); background-color: color-mix(in srgb, var(--rt-out-good-surface) 55%, var(--color-surface)); }
+.rt-lab .rt-demo-panel[data-tone='caution'] { border-color: var(--rt-out-caution-edge); }
+
+.rt-lab .rt-demo-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-height: 3rem; }
+.rt-lab .rt-demo-headline { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1.1; color: var(--color-fg); animation: rt-demo-pop 360ms ease-out; }
+.rt-lab [data-tone='bad'] .rt-demo-headline { color: var(--rt-out-bad); }
+.rt-lab [data-tone='good'] .rt-demo-headline { color: var(--rt-out-good); }
+.rt-lab [data-tone='caution'] .rt-demo-headline { color: var(--rt-out-caution); }
+
+.rt-lab .rt-flow { display: flex; flex-direction: column; gap: 0.25rem; }
+@media (min-width: 640px) { .rt-lab .rt-flow { flex-direction: row; align-items: center; } }
+.rt-lab .rt-flow-item { display: flex; flex: 1 1 0; min-width: 0; align-items: center; gap: 0.25rem; }
+.rt-lab .rt-flow-node {
+  display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 0.25rem;
+  min-width: 0; border: 1px solid var(--color-line-strong); border-radius: 0.625rem; padding: 0.5rem 0.25rem;
+  color: var(--color-fg-muted); font-size: 0.75rem; text-align: center;
+  transition: border-color 300ms ease, background-color 300ms ease, color 300ms ease;
+}
+.rt-lab .rt-flow-item[data-absent='true'] .rt-flow-node { border-style: dashed; }
+.rt-lab .rt-flow-item[data-reached='true'] .rt-flow-node { color: var(--color-fg); border-color: var(--color-fg-subtle); animation: rt-demo-pop 300ms ease-out; }
+.rt-lab .rt-flow-item[data-result='breach'] .rt-flow-node { color: var(--rt-out-bad); border-color: var(--rt-out-bad-edge); background-color: var(--rt-out-bad-surface); }
+.rt-lab .rt-flow-item[data-result='block'] .rt-flow-node,
+.rt-lab .rt-flow-item[data-result='pass'] .rt-flow-node { color: var(--rt-out-good); border-color: var(--rt-out-good-edge); background-color: var(--rt-out-good-surface); }
+.rt-lab .rt-flow-arrow { flex: none; color: var(--color-line-strong); transition: color 300ms ease; }
+.rt-lab .rt-flow-arrow[data-lit='true'] { color: var(--color-fg-subtle); }
+@media (max-width: 639px) { .rt-lab .rt-flow-arrow { display: none; } }
+
+.rt-lab .rt-demo-details summary { cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--color-fg-muted); }
+.rt-lab .rt-demo-summary { border: 1px solid var(--color-line-strong); border-radius: 0.875rem; background-color: var(--color-surface); padding: 1.25rem; display: grid; gap: 1rem; }
+.rt-lab .rt-demo-contrast { display: grid; gap: 1rem; align-items: center; }
+@media (min-width: 640px) { .rt-lab .rt-demo-contrast { grid-template-columns: 1fr auto 1fr; } }
+.rt-lab .rt-demo-contrast > div { display: grid; gap: 0.5rem; justify-items: start; }
+.rt-lab .rt-demo-contrast-arrow { color: var(--color-fg-subtle); transform: rotate(90deg); }
+@media (min-width: 640px) { .rt-lab .rt-demo-contrast-arrow { transform: none; } }
+
+@keyframes rt-demo-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .rt-lab .rt-demo-panel, .rt-lab .rt-flow-node, .rt-lab .rt-flow-arrow { transition: none; }
+  .rt-lab .rt-demo-headline, .rt-lab .rt-flow-item[data-reached='true'] .rt-flow-node { animation: none; }
+}

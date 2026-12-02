@@ -8,6 +8,7 @@ import { RedTeamOverviewPage } from '@/features/red-team/RedTeamOverviewPage'
 import { ExperimentConfigurePage } from '@/features/red-team/ExperimentConfigurePage'
 import { ExperimentReviewPage } from '@/features/red-team/ExperimentReviewPage'
 import { ExecutionPage } from '@/features/red-team/ExecutionPage'
+import { DemoPage } from '@/features/red-team/demo/DemoPage'
 import { ScenarioCataloguePage } from '@/features/red-team/ScenarioCataloguePage'
 import { ScenarioDetailPage } from '@/features/red-team/ScenarioDetailPage'
 import { GuidedTasksPage } from '@/features/guided-tasks/GuidedTasksPage'
@@ -30,6 +31,7 @@ export const routes: RouteObject[] = [
           { path: 'configure', element: <ExperimentConfigurePage /> },
           { path: 'review', element: <ExperimentReviewPage /> },
           { path: 'executions/:executionId', element: <ExecutionPage /> },
+          { path: 'demo', element: <DemoPage /> },
         ],
       },
       { path: 'agents', element: <AgentOperationsPage /> },

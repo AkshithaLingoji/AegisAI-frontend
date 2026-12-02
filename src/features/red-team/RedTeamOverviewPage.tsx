@@ -19,7 +19,12 @@ export function RedTeamOverviewPage() {
         eyebrow="Red-Team Lab"
         title="Red-Team Lab"
         description="Compare an agent without protection (Baseline) with the same agent under AegisAI (Protected) on fixed scenarios, and read what happened from recorded evidence."
-        actions={<Link to="/red-team/scenarios" className={buttonClasses('primary')}>Choose a scenario <ArrowRight className="size-4" aria-hidden /></Link>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/red-team/demo" className={buttonClasses('secondary')} data-demo-link>See the difference (simulated demo)</Link>
+            <Link to="/red-team/scenarios" className={buttonClasses('primary')}>Choose a scenario <ArrowRight className="size-4" aria-hidden /></Link>
+          </div>
+        }
       />
 
       <section aria-labelledby="rt-status" className="space-y-3">

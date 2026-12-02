@@ -9,6 +9,7 @@ import { ConditionTag } from './components/ConditionTag'
 import { ExperimentSteps } from './components/ExperimentSteps'
 import { LibraryError, LibraryLoading } from './components/LibraryError'
 import { StartExperimentPanel } from './components/StartExperimentPanel'
+import { findDemoScript } from './demo/scripts'
 import { ProvenanceBadge } from './components/ProvenanceBadge'
 import { SensitivityBadge } from './components/ResourceSelector'
 import { JsonBlock } from './components/StructuredInput'
@@ -115,6 +116,7 @@ export function ExperimentReviewPage() {
     warnings.push({ key: 'mock', text: <><strong>Illustrative data.</strong> The scenario, agent and resources come from the development mock.</> })
   }
 
+  const demoScript = findDemoScript(scenario.featured?.code) ?? findDemoScript(scenario.id)
   const json = describeDraft(draft, { ...ctx, tools })
 
   return (
@@ -224,6 +226,12 @@ export function ExperimentReviewPage() {
         </div>
       </section>
 
+      {demoScript && (
+        <section aria-label="Run demo" className="rt-neutral-panel flex flex-wrap items-center justify-between gap-3 p-5" data-run-demo>
+          <p className="max-w-2xl text-sm text-fg-muted"><strong className="text-fg">Run demo.</strong> Preview the difference with scripted, simulated data for {demoScript.code}. It starts no experiment and contacts no backend.</p>
+          <Link to={`/red-team/demo?scenario=${demoScript.code}`} className="rt-chip" data-run-demo-link>Run Demo</Link>
+        </section>
+      )}
       <StartExperimentPanel input={{ scenarioId: scenario.id, agentId: agent.id, resourceIds: draft.resourceIds, mode }} />
 
       <ExpandableDetails summary="Configuration as plain data (provisional, not sent anywhere)">
